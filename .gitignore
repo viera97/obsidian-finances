@@ -1,0 +1,26 @@
+# Obsidian
+.obsidian/
+.obsidian.vimrc
+
+# Archivos de configuración del usuario
+.trash/
+.DS_Store
+Thumbs.db
+
+# Archivos temporales
+*.swp
+*.swo
+*~
+.*.tmp
+*.bak
+
+# Sistema
+.directory
+
+# Editor
+.vscode/
+.idea/
+
+# Privacidad: si por accidente agregas notas con datos reales
+Finances/*.md
+!Finances/.gitkeep
