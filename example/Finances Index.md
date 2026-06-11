@@ -170,6 +170,71 @@ const rows = Object.entries(porCat)
 dv.table(["Categoría", "Total gastado", "% del total"], rows);
 ```
 
+---
+
+## Balance por método de pago
+
+```dataviewjs
+function extractPorMetodo(pages) {
+    const porMetodo = {};
+    pages.forEach(p => {
+        if (!p.file.lists) return;
+        const lists = Array.from(p.file.lists);
+        for (let i = 0; i < lists.length; i++) {
+            const item = lists[i];
+            const subpath = (item.section && item.section.subpath) || item.section || "";
+            if (!item.task) continue;
+
+            const subItems = [];
+            for (let j = i + 1; j < lists.length; j++) {
+                const sub = lists[j];
+                const subSubpath = (sub.section && sub.section.subpath) || sub.section || "";
+                if (subSubpath !== subpath) break;
+                if (sub.task) break;
+                subItems.push(sub);
+            }
+
+            let monto, metodo;
+            subItems.forEach(s => {
+                if (s.monto !== undefined) monto = Number(s.monto) || 0;
+                if (s.metodo !== undefined) metodo = s.metodo;
+            });
+            if (monto === undefined) continue;
+
+            // Mapear método a bucket: Tarjeta/Transferencia → no-efectivo, resto → efectivo
+            const metodoLower = (metodo || "").toLowerCase();
+            const bucket = (metodoLower === "tarjeta" || metodoLower === "transferencia")
+                ? "Tarjetas / Transferencia"
+                : "Efectivo";
+
+            if (subpath === "Gastos") {
+                porMetodo[bucket] = (porMetodo[bucket] || 0) - monto;
+            } else if (subpath === "Ingresos") {
+                porMetodo[bucket] = (porMetodo[bucket] || 0) + monto;
+            }
+        }
+    });
+    return porMetodo;
+}
+
+const pages = dv.pages('"Finances"')
+    .where(p => p.tags && p.tags.includes("DailyExpense"))
+    .array();
+
+const porMetodo = extractPorMetodo(pages);
+
+const rows = [
+    ["Tarjetas / Transferencia", `$${(porMetodo["Tarjetas / Transferencia"] || 0).toFixed(2)}`],
+    ["Efectivo", `$${(porMetodo["Efectivo"] || 0).toFixed(2)}`]
+];
+const totalBalance = (porMetodo["Tarjetas / Transferencia"] || 0) + (porMetodo["Efectivo"] || 0);
+rows.push(["**Total**", `**$${totalBalance.toFixed(2)}**`]);
+
+dv.header(3, "💳 Balance actual");
+dv.table(["Método de pago", "Balance"], rows);
+dv.paragraph("*Cálculo: ingresos suman, gastos restan. Métodos `Tarjeta` y `Transferencia` se agrupan como no-efectivo.*");
+```
+
 ## Notas diarias recientes
 
 ```dataview

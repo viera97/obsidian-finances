@@ -7,6 +7,7 @@ Sistema de finanzas personales para Obsidian con cálculo automático de gastos,
 - 📊 **Resumen diario automático** — total de gastos, ingresos y balance calculados al instante
 - 📅 **Resumen mensual** — duplicar el template del mes y los datos se agregan solos
 - 🗂️ **Resumen global** — totales acumulados, desglose por categoría y por mes
+- 💳 **Balance por método de pago** — agrupa entre efectivo y tarjetas/transferencias
 - 🔌 **Sin código personalizado** — usa solo plugins populares de la comunidad
 - 🏷️ **Campos inline** — Dataview lee `[Categoria:: Comida] [monto:: 12.50]` directamente del markdown
 - 📝 **Plain text** — tus datos siguen siendo notas Markdown portables, sin base de datos
@@ -100,6 +101,24 @@ Cada gasto es un bloque de 1 tarea + 4 sub-bullets anidados:
 1. Duplica `templates/Monthly Summary.md` → mueve a `Finances/YYYY-MM.md`
 2. Renombra el archivo (ej. `2026-07.md`)
 3. Abre en Reading mode → debe mostrar el resumen del mes con los datos de las notas diarias
+
+## Balance por método de pago
+
+El `Finances Index.md` incluye una tabla de **balance actual** que agrupa tus movimientos por método de pago:
+
+| Método de pago | Balance |
+|---|---|
+| Tarjetas / Transferencia | suma de ingresos con método `Tarjeta` o `Transferencia`, menos gastos con esos métodos |
+| Efectivo | suma de ingresos con método `Efectivo`, menos gastos con método `Efectivo` |
+| **Total** | suma de ambos buckets |
+
+**Lógica:**
+- Ingresos suman al balance
+- Gastos restan del balance
+- El match de método es case-insensitive (`tarjeta`, `TARJETA`, `Tarjeta` → mismo bucket)
+- Otros métodos que no sean `Tarjeta` o `Transferencia` (ej. `Cripto`, `PayPal`) caen en "Efectivo" por defecto
+
+> **Limitación importante:** este es un balance *teórico* que asume que partiste de $0. Si ya tenías dinero en tus cuentas/efectivo antes de empezar a registrar, necesitas un campo de "balance inicial" para reflejar la realidad. Ver `INSTALLATION.md` para más detalles.
 
 ## Cómo funciona
 
