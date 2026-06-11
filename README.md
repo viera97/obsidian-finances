@@ -8,6 +8,7 @@ Sistema de finanzas personales para Obsidian con cálculo automático de gastos,
 - 📅 **Resumen mensual** — duplicar el template del mes y los datos se agregan solos
 - 🗂️ **Resumen global** — totales acumulados, desglose por categoría y por mes
 - 💳 **Balance por método de pago** — agrupa entre efectivo y tarjetas/transferencias
+- 📈 **Gráficas inline** — barras de progreso HTML con distribución por categoría, gasto diario y balance por método
 - 🔌 **Sin código personalizado** — usa solo plugins populares de la comunidad
 - 🏷️ **Campos inline** — Dataview lee `[Categoria:: Comida] [monto:: 12.50]` directamente del markdown
 - 📝 **Plain text** — tus datos siguen siendo notas Markdown portables, sin base de datos
@@ -127,9 +128,24 @@ El cálculo se hace con bloques `dataviewjs` en cada nota. La lógica:
 1. Dataview lee **todas las tareas** (items con `- [ ]`) en la nota
 2. Para cada tarea, recoge los **sub-bullets anidados** (campos `Categoria`, `monto`, `metodo`, `nota`)
 3. Suma los montos y los agrupa por categoría
-4. Renderiza un panel de totales + tabla de detalle
+4. Renderiza un panel de totales + tabla de detalle + gráficas
 
 **No requiere mantenimiento** — los totales se actualizan automáticamente al refrescar Dataview (cada 2.5s por defecto, configurable).
+
+## Gráficas
+
+El `Finances Index.md` incluye 3 visualizaciones inline (HTML + CSS) generadas dinámicamente con Dataview:
+
+- **📊 Distribución por categoría** — barras horizontales con porcentaje. La barra más larga = 100%.
+- **📈 Gasto por día** — barras horizontales por día, ordenadas cronológicamente. Útil para detectar patrones diarios.
+- **💳 Balance por método de pago** — dos barras (Tarjetas/Transferencia y Efectivo), en rojo si es negativo, en color de acento si es positivo. Muestra el balance total al final.
+
+**Detalles técnicos:**
+- **Sin plugin extra de charts** — solo `dv.paragraph(html)` con HTML inline
+- **CSS variables de Obsidian** (`var(--interactive-accent)`, `var(--background-secondary)`) → se adaptan automáticamente a tu tema (claro/oscuro)
+- **Barras proporcionales** — la barra más larga siempre ocupa el 100% del ancho, las demás se escalan proporcionalmente
+- **Manejo de datos vacíos** — si no hay datos, muestra un mensaje en vez de un gráfico vacío
+- **Por qué no usar el plugin Charts:** el plugin [Charts](https://github.com/phibr0/obsidian-charts) no procesa contenido generado dinámicamente por Dataview, por eso optamos por HTML inline. Si necesitas gráficos interactivos (hover, zoom), puedes complementar con Charts usando datos exportados a JSON estático.
 
 ## Categorías
 

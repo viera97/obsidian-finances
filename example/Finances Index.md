@@ -235,6 +235,212 @@ dv.table(["Método de pago", "Balance"], rows);
 dv.paragraph("*Cálculo: ingresos suman, gastos restan. Métodos `Tarjeta` y `Transferencia` se agrupan como no-efectivo.*");
 ```
 
+---
+
+## Gráficas
+
+### 📊 Distribución por categoría
+
+```dataviewjs
+const pages = dv.pages('"Finances"')
+    .where(p => p.tags && p.tags.includes("DailyExpense"))
+    .array();
+
+const porCat = {};
+pages.forEach(p => {
+    if (!p.file.lists) return;
+    const lists = Array.from(p.file.lists);
+    for (let i = 0; i < lists.length; i++) {
+        const item = lists[i];
+        const subpath = (item.section && item.section.subpath) || item.section || "";
+        if (subpath !== "Gastos") continue;
+        if (!item.task) continue;
+
+        const subItems = [];
+        for (let j = i + 1; j < lists.length; j++) {
+            const sub = lists[j];
+            const subSubpath = (sub.section && sub.section.subpath) || sub.section || "";
+            if (subSubpath !== "Gastos") break;
+            if (sub.task) break;
+            subItems.push(sub);
+        }
+
+        let monto, categoria;
+        subItems.forEach(s => {
+            if (s.monto !== undefined) monto = Number(s.monto) || 0;
+            if (s.Categoria !== undefined) categoria = s.Categoria;
+        });
+        if (monto === undefined) continue;
+
+        const cat = categoria || "Otros";
+        porCat[cat] = (porCat[cat] || 0) + monto;
+    }
+});
+
+const total = Object.values(porCat).reduce((a, b) => a + b, 0);
+if (total === 0) {
+    dv.paragraph("*Sin datos de gastos todavía.*");
+} else {
+    const sorted = Object.entries(porCat).sort((a, b) => b[1] - a[1]);
+    const html = sorted.map(([cat, monto]) => {
+        const pct = ((monto / total) * 100).toFixed(1);
+        const montoStr = `$${monto.toFixed(2)}`;
+        return `<div style="margin: 6px 0;">
+            <div style="display: flex; justify-content: space-between; margin-bottom: 2px;">
+                <span style="font-weight: 500;">${cat}</span>
+                <span style="color: var(--text-muted);">${montoStr} (${pct}%)</span>
+            </div>
+            <div style="background: var(--background-secondary); border-radius: 4px; height: 10px; overflow: hidden;">
+                <div style="background: var(--interactive-accent); width: ${pct}%; height: 100%; transition: width 0.3s;"></div>
+            </div>
+        </div>`;
+    }).join("");
+    dv.paragraph(`<div style="margin: 10px 0;">${html}</div>`);
+}
+```
+
+### 📈 Gasto por día (línea de tiempo)
+
+```dataviewjs
+const pages = dv.pages('"Finances"')
+    .where(p => p.tags && p.tags.includes("DailyExpense"))
+    .array();
+
+const porDia = {};
+pages.forEach(p => {
+    const dia = p.file.name;
+    porDia[dia] = 0;
+    if (!p.file.lists) return;
+    const lists = Array.from(p.file.lists);
+    for (let i = 0; i < lists.length; i++) {
+        const item = lists[i];
+        const subpath = (item.section && item.section.subpath) || item.section || "";
+        if (subpath !== "Gastos") continue;
+        if (!item.task) continue;
+
+        const subItems = [];
+        for (let j = i + 1; j < lists.length; j++) {
+            const sub = lists[j];
+            const subSubpath = (sub.section && sub.section.subpath) || sub.section || "";
+            if (subSubpath !== "Gastos") break;
+            if (sub.task) break;
+            subItems.push(sub);
+        }
+
+        let monto;
+        subItems.forEach(s => {
+            if (s.monto !== undefined) monto = Number(s.monto) || 0;
+        });
+        if (monto === undefined) continue;
+        porDia[dia] += monto;
+    }
+});
+
+const dias = Object.keys(porDia).sort();
+if (dias.length === 0) {
+    dv.paragraph("*Sin gastos registrados.*");
+} else {
+    const max = Math.max(...Object.values(porDia));
+    const html = dias.map(dia => {
+        const monto = porDia[dia];
+        const pct = max > 0 ? ((monto / max) * 100).toFixed(1) : 0;
+        const montoStr = `$${monto.toFixed(2)}`;
+        return `<div style="margin: 4px 0;">
+            <div style="display: flex; justify-content: space-between; margin-bottom: 2px; font-size: 0.9em;">
+                <span>${dia}</span>
+                <span style="color: var(--text-muted);">${montoStr}</span>
+            </div>
+            <div style="background: var(--background-secondary); border-radius: 4px; height: 8px; overflow: hidden;">
+                <div style="background: var(--interactive-accent); width: ${pct}%; height: 100%;"></div>
+            </div>
+        </div>`;
+    }).join("");
+    dv.paragraph(`<div style="margin: 10px 0;">${html}</div>`);
+}
+```
+
+### 💳 Balance por método de pago (gráfica)
+
+```dataviewjs
+function extractPorMetodo(pages) {
+    const porMetodo = {};
+    pages.forEach(p => {
+        if (!p.file.lists) return;
+        const lists = Array.from(p.file.lists);
+        for (let i = 0; i < lists.length; i++) {
+            const item = lists[i];
+            const subpath = (item.section && item.section.subpath) || item.section || "";
+            if (!item.task) continue;
+
+            const subItems = [];
+            for (let j = i + 1; j < lists.length; j++) {
+                const sub = lists[j];
+                const subSubpath = (sub.section && sub.section.subpath) || sub.section || "";
+                if (subSubpath !== subpath) break;
+                if (sub.task) break;
+                subItems.push(sub);
+            }
+
+            let monto, metodo;
+            subItems.forEach(s => {
+                if (s.monto !== undefined) monto = Number(s.monto) || 0;
+                if (s.metodo !== undefined) metodo = s.metodo;
+            });
+            if (monto === undefined) continue;
+
+            const metodoLower = (metodo || "").toLowerCase();
+            const bucket = (metodoLower === "tarjeta" || metodoLower === "transferencia")
+                ? "Tarjetas / Transferencia"
+                : "Efectivo";
+
+            if (subpath === "Gastos") {
+                porMetodo[bucket] = (porMetodo[bucket] || 0) - monto;
+            } else if (subpath === "Ingresos") {
+                porMetodo[bucket] = (porMetodo[bucket] || 0) + monto;
+            }
+        }
+    });
+    return porMetodo;
+}
+
+const pages = dv.pages('"Finances"')
+    .where(p => p.tags && p.tags.includes("DailyExpense"))
+    .array();
+
+const porMetodo = extractPorMetodo(pages);
+const total = (porMetodo["Tarjetas / Transferencia"] || 0) + (porMetodo["Efectivo"] || 0);
+
+if (total === 0 && !porMetodo["Tarjetas / Transferencia"] && !porMetodo["Efectivo"]) {
+    dv.paragraph("*Sin datos de métodos de pago.*");
+} else {
+    const maxAbs = Math.max(
+        Math.abs(porMetodo["Tarjetas / Transferencia"] || 0),
+        Math.abs(porMetodo["Efectivo"] || 0),
+        1
+    );
+    const items = [
+        { label: "Tarjetas / Transferencia", value: porMetodo["Tarjetas / Transferencia"] || 0 },
+        { label: "Efectivo", value: porMetodo["Efectivo"] || 0 }
+    ];
+    const html = items.map(({ label, value }) => {
+        const pct = Math.abs((value / maxAbs) * 100).toFixed(1);
+        const valueStr = `${value < 0 ? "-" : ""}$${Math.abs(value).toFixed(2)}`;
+        const color = value < 0 ? "var(--text-error, #d44)" : "var(--interactive-accent)";
+        return `<div style="margin: 6px 0;">
+            <div style="display: flex; justify-content: space-between; margin-bottom: 2px;">
+                <span style="font-weight: 500;">${label}</span>
+                <span style="color: var(--text-muted);">${valueStr}</span>
+            </div>
+            <div style="background: var(--background-secondary); border-radius: 4px; height: 10px; overflow: hidden;">
+                <div style="background: ${color}; width: ${pct}%; height: 100%;"></div>
+            </div>
+        </div>`;
+    }).join("");
+    dv.paragraph(`<div style="margin: 10px 0;">${html}</div>`);
+    dv.paragraph(`<div style="margin-top: 8px; font-weight: 600;">Balance total: $${total.toFixed(2)}</div>`);
+}
+```
+
 ## Notas diarias recientes
 
 ```dataview

@@ -24,8 +24,11 @@ Con estos datos, el **balance por método de pago** muestra:
 1. Copia el contenido de los archivos a tu vault en la misma estructura
 2. Abre `Finances/2026-06-11.md` en Reading mode
 3. Verás el panel **💰 Resumen** con los totales calculados
-4. Abre `Finances Index.md` y verás el panel **💳 Balance actual** con el desglose por método
-5. Cambia cualquier monto → los totales se actualizan automáticamente
+4. Abre `Finances Index.md` y verás:
+   - Panel **💰 Resumen** con totales globales
+   - Panel **💳 Balance actual** con el desglose por método
+   - Sección **Gráficas** con 3 visualizaciones (distribución por categoría, gasto por día, balance por método)
+5. Cambia cualquier monto → los totales y gráficas se actualizan automáticamente
 
 ## Estructura esperada
 
